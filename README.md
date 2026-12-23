@@ -34,6 +34,7 @@ Các file sinh ra (được commit, đừng sửa tay):
    - bỏ `legacy_root` và `old_slugs` (chỉ Tint Tide dùng)
    - `text.<lang>.intro`: đoạn giới thiệu game
    - `text.<lang>.local_data`: dữ liệu lưu trên máy (đứng đầu câu "... chỉ được lưu trên thiết bị của bạn")
+   - `text.<lang>.reset_label` (tuỳ chọn): tên mục xóa tiến độ trong game đó nếu khác "Xóa tiến độ" / "Reset progress", ví dụ Roomora là "Tắt hết đèn"
    - `text.<lang>.extra_sections` (tuỳ chọn): `[{"heading": "...", "html": "<p>...</p>"}]` cho phần riêng như mua trong ứng dụng, Firebase...
 3. `python3 build.py`, mở `<slug>/en.html` kiểm tra, rồi commit.
 

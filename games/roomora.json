@@ -1,0 +1,37 @@
+{
+  "name": "Roomora",
+  "effective_date": "2026-12-23",
+  "developer": "Joey Studio",
+  "contact_email": "duongkhanhduy.dev@gmail.com",
+  "languages": [
+    "en",
+    "vi"
+  ],
+  "ads": null,
+  "reset_progress_in_app": true,
+  "min_age": 13,
+  "text": {
+    "en": {
+      "intro": "Roomora is a relaxing game about tidying the rooms of an old house. This page explains what data the game keeps when you play and what choices you have.",
+      "local_data": "The rooms you have tidied, your stars, the level you left halfway and your settings (sound, music, vibration, language)",
+      "reset_label": "Turn all the lights off",
+      "extra_sections": [
+        {
+          "heading": "Writing to us",
+          "html": "<p><strong>Settings → Contact support</strong> opens your own mail app with our address, the name of the game and its version filled in. Nothing is sent until you send the email yourself. We use your address and message only to answer you.</p>"
+        }
+      ]
+    },
+    "vi": {
+      "intro": "Roomora là trò chơi thư giãn về việc dọn dẹp các phòng trong một ngôi nhà cũ. Trang này giải thích game lưu dữ liệu nào khi bạn chơi và bạn có những lựa chọn gì.",
+      "local_data": "Những phòng đã dọn, số sao, màn đang chơi dở và cài đặt (âm thanh, nhạc, rung, ngôn ngữ)",
+      "reset_label": "Tắt hết đèn",
+      "extra_sections": [
+        {
+          "heading": "Khi bạn viết thư cho chúng tôi",
+          "html": "<p><strong>Cài đặt → Liên hệ hỗ trợ</strong> mở ứng dụng thư của chính bạn, điền sẵn địa chỉ của chúng tôi, tên game và số phiên bản. Không có gì được gửi đi cho tới khi bạn tự bấm gửi. Chúng tôi chỉ dùng địa chỉ và nội dung thư của bạn để trả lời bạn.</p>"
+        }
+      ]
+    }
+  }
+}

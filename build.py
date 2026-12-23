@@ -57,6 +57,7 @@ def policy_page(game, lang):
         "date": fmt_date(game["effective_date"], lang),
         "min_age": game.get("min_age", 13),
         "local_data": t["local_data"],
+        "reset_label": t.get("reset_label", L["reset_label"]),
     }
     s = lambda key: L[key].format(**v)  # noqa: E731
     ads = game.get("ads")

@@ -1,59 +1,85 @@
 {
   "lang_name": "Tiếng Việt",
-  "title": "Chính sách bảo mật – {name}",
-  "h1": "Chính sách bảo mật của {name}",
-  "meta": "Ngày hiệu lực: {date} · Nhà phát triển: {developer}",
-  "summary_h": "Tóm tắt",
-  "summary_no_account": "Không có tài khoản, không cần đăng nhập.",
-  "summary_no_collect": "Chúng tôi không thu thập dữ liệu cá nhân và không có máy chủ riêng.",
-  "summary_ads_admob": "Ứng dụng hiển thị quảng cáo của Google AdMob; Google có thể thu thập một số dữ liệu như mô tả bên dưới.",
-  "summary_no_ads": "Ứng dụng không hiển thị quảng cáo và không chứa công cụ theo dõi của bên thứ ba.",
-  "summary_crash_firebase": "Khi ứng dụng gặp sự cố, một báo cáo lỗi ẩn danh được gửi tới Firebase Crashlytics (Google) để chúng tôi sửa lỗi.",
-  "summary_analytics_firebase": "Số liệu chơi ẩn danh (như bạn qua màn nào, trong bao nhiêu lượt) được gửi tới Google Analytics for Firebase để chúng tôi điều chỉnh độ khó và quảng cáo.",
-  "local_h": "Dữ liệu lưu trên máy của bạn",
-  "local_p": "{local_data} chỉ được lưu trên thiết bị của bạn; chúng tôi không nhận được dữ liệu này. Nếu bạn bật sao lưu thiết bị (iCloud hoặc Google), dữ liệu có thể nằm trong bản sao lưu của chính bạn và được khôi phục khi cài lại. Gỡ ứng dụng sẽ xoá dữ liệu này khỏi máy.",
-  "local_reset": "Bạn cũng có thể xóa tiến độ chơi ngay trong ứng dụng tại <strong>Cài đặt → {reset_label}</strong>; cài đặt của bạn được giữ nguyên.",
-  "reset_label": "Xóa tiến độ",
-  "local_analytics": "Ngoại lệ duy nhất là số liệu chơi ẩn danh nêu ở mục \"Số liệu chơi\" bên dưới.",
-  "admob_h": "Quảng cáo (Google AdMob)",
-  "admob_p": "Ứng dụng dùng Google AdMob để hiển thị quảng cáo. Để hiển thị và đo lường quảng cáo, Google có thể thu thập:",
-  "admob_items": [
-    "ID quảng cáo của thiết bị (Android Advertising ID; trên iOS là IDFA, chỉ khi bạn cho phép theo dõi);",
-    "địa chỉ IP và vị trí ước lượng suy ra từ địa chỉ IP;",
-    "dữ liệu tương tác với quảng cáo, dữ liệu chẩn đoán và hiệu năng."
-  ],
-  "admob_policies": "Google xử lý dữ liệu này theo chính sách của họ: <a href=\"https://policies.google.com/technologies/partner-sites?hl=vi\">Cách Google sử dụng thông tin từ các trang web hoặc ứng dụng sử dụng dịch vụ của Google</a> và <a href=\"https://policies.google.com/privacy?hl=vi\">Chính sách quyền riêng tư của Google</a>.",
-  "choices_h": "Lựa chọn của bạn",
-  "choices_consent": "Ở những khu vực pháp luật yêu cầu (như Khu vực Kinh tế Châu Âu, Vương quốc Anh và một số bang của Hoa Kỳ), ứng dụng hỏi ý kiến của bạn trước khi hiển thị quảng cáo. Bạn có thể đổi lựa chọn bất cứ lúc nào tại <strong>Cài đặt → Tùy chọn quyền riêng tư</strong> trong ứng dụng.",
-  "choices_ios": "Trên iOS, bạn có thể từ chối hoặc thu hồi quyền theo dõi tại <strong>Cài đặt → Quyền riêng tư &amp; Bảo mật → Theo dõi</strong>.",
-  "choices_android": "Trên Android, bạn có thể đặt lại hoặc xoá ID quảng cáo tại <strong>Cài đặt → Quyền riêng tư → Quảng cáo</strong> (tên mục có thể khác tuỳ máy).",
-  "choices_decline": "Nếu bạn từ chối, bạn vẫn chơi bình thường; quảng cáo (nếu có) sẽ không được cá nhân hoá.",
-  "crash_h": "Báo cáo lỗi (Firebase Crashlytics)",
-  "crash_p": "Để phát hiện và sửa lỗi, ứng dụng dùng Firebase Crashlytics, một dịch vụ của Google. Khi ứng dụng bị văng hoặc gặp lỗi bất thường, một báo cáo được gửi tới Google gồm:",
-  "crash_items": [
-    "chi tiết kỹ thuật của lỗi (stack trace) và trạng thái ứng dụng tại thời điểm đó;",
-    "model thiết bị, phiên bản hệ điều hành và phiên bản ứng dụng;",
-    "một mã cài đặt ngẫu nhiên do Firebase tạo, không gắn với bạn, tài khoản của bạn hay ID quảng cáo."
-  ],
-  "crash_policies": "Báo cáo lỗi không chứa dữ liệu cá nhân, tiến trình chơi hay thông tin tài khoản; chúng tôi chỉ dùng để sửa lỗi. Google xử lý dữ liệu này thay chúng tôi theo điều khoản <a href=\"https://firebase.google.com/support/privacy?hl=vi\">Quyền riêng tư và bảo mật của Firebase</a> và <a href=\"https://policies.google.com/privacy?hl=vi\">Chính sách quyền riêng tư của Google</a>. Báo cáo được lưu trong 90 ngày.",
-  "analytics_h": "Số liệu chơi (Google Analytics for Firebase)",
-  "analytics_p": "Để biết người chơi hay vướng ở đâu và quảng cáo hiện bao nhiêu lần, ứng dụng dùng Google Analytics for Firebase, một dịch vụ của Google. Trong lúc bạn chơi, ứng dụng gửi:",
-  "analytics_items": [
-    "sự kiện chơi: màn hoặc chế độ bạn bắt đầu hay kết thúc, thắng hay thua, số lượt và số sao, có dùng Lùi lại hay Gợi ý không, có bỏ qua hướng dẫn không;",
-    "sự kiện quảng cáo: khi một quảng cáo được hiện và khi video thưởng chưa sẵn sàng;",
-    "các sự kiện dịch vụ tự ghi, như lần mở ứng dụng, thời lượng phiên chơi và lần cập nhật ứng dụng;",
-    "model thiết bị, phiên bản hệ điều hành, phiên bản ứng dụng, ngôn ngữ và quốc gia ước lượng (từ địa chỉ IP);",
-    "một mã ngẫu nhiên của bản cài do Firebase tạo và, nếu thiết bị cho phép, ID quảng cáo."
-  ],
-  "analytics_policies": "Chúng tôi không bao giờ gửi tên, email hay thông tin tài khoản của bạn, và chỉ dùng số liệu này ở dạng tổng hợp để cải thiện game. Google xử lý dữ liệu này thay chúng tôi theo điều khoản <a href=\"https://firebase.google.com/support/privacy?hl=vi\">Quyền riêng tư và bảo mật của Firebase</a> và <a href=\"https://policies.google.com/privacy?hl=vi\">Chính sách quyền riêng tư của Google</a>. Bạn có thể hạn chế việc dùng ID quảng cáo trong cài đặt thiết bị (xem mục \"Lựa chọn của bạn\"), và gỡ ứng dụng sẽ dừng mọi việc thu thập.",
-  "children_h": "Trẻ em",
-  "children_p": "{name} không hướng tới trẻ em dưới {min_age} tuổi.",
-  "children_ads": "Quảng cáo trong ứng dụng được giới hạn ở nội dung phù hợp với mọi lứa tuổi.",
-  "changes_h": "Thay đổi chính sách",
-  "changes_p": "Khi chính sách thay đổi, chúng tôi sẽ cập nhật trang này và ngày hiệu lực ở đầu trang.",
-  "contact_h": "Liên hệ",
-  "contact_p": "Nếu có câu hỏi về quyền riêng tư, vui lòng gửi email tới <a href=\"mailto:{email}\">{email}</a>.",
-  "index_title": "Chính sách bảo mật",
-  "index_h1": "Chính sách bảo mật",
-  "index_p": "Chính sách bảo mật cho các trò chơi của {developer}."
+  "date": {
+    "format": "{day:02d}/{month:02d}/{year}"
+  },
+  "page": {
+    "title": "Chính sách bảo mật – {name}",
+    "h1": "Chính sách bảo mật của {name}",
+    "meta": "Ngày hiệu lực: {date} · Nhà phát triển: {developer}"
+  },
+  "summary": {
+    "heading": "Tóm tắt",
+    "no_account": "Không có tài khoản, không cần đăng nhập.",
+    "no_collect": "Chúng tôi không thu thập dữ liệu cá nhân và không có máy chủ riêng.",
+    "no_ads": "Ứng dụng không hiển thị quảng cáo và không chứa công cụ theo dõi của bên thứ ba."
+  },
+  "local": {
+    "heading": "Dữ liệu lưu trên máy của bạn",
+    "body": "{local_data} chỉ được lưu trên thiết bị của bạn; chúng tôi không nhận được dữ liệu này. Nếu bạn bật sao lưu thiết bị (iCloud hoặc Google), dữ liệu có thể nằm trong bản sao lưu của chính bạn và được khôi phục khi cài lại. Gỡ ứng dụng sẽ xoá dữ liệu này khỏi máy.",
+    "reset": "Bạn cũng có thể xóa tiến độ chơi ngay trong ứng dụng tại <strong>Cài đặt → {reset_label}</strong>; cài đặt của bạn được giữ nguyên.",
+    "reset_label": "Xóa tiến độ"
+  },
+  "choices": {
+    "heading": "Lựa chọn của bạn",
+    "consent": "Ở những khu vực pháp luật yêu cầu (như Khu vực Kinh tế Châu Âu, Vương quốc Anh và một số bang của Hoa Kỳ), ứng dụng hỏi ý kiến của bạn trước khi hiển thị quảng cáo. Bạn có thể đổi lựa chọn bất cứ lúc nào tại <strong>Cài đặt → Tùy chọn quyền riêng tư</strong> trong ứng dụng.",
+    "ios": "Trên iOS, bạn có thể từ chối hoặc thu hồi quyền theo dõi tại <strong>Cài đặt → Quyền riêng tư &amp; Bảo mật → Theo dõi</strong>.",
+    "android": "Trên Android, bạn có thể đặt lại hoặc xoá ID quảng cáo tại <strong>Cài đặt → Quyền riêng tư → Quảng cáo</strong> (tên mục có thể khác tuỳ máy).",
+    "decline": "Nếu bạn từ chối, bạn vẫn chơi bình thường; quảng cáo (nếu có) sẽ không được cá nhân hoá."
+  },
+  "children": {
+    "heading": "Trẻ em",
+    "body": "{name} không hướng tới trẻ em dưới {min_age} tuổi.",
+    "ads": "Quảng cáo trong ứng dụng được giới hạn ở nội dung phù hợp với mọi lứa tuổi."
+  },
+  "changes": {
+    "heading": "Thay đổi chính sách",
+    "body": "Khi chính sách thay đổi, chúng tôi sẽ cập nhật trang này và ngày hiệu lực ở đầu trang."
+  },
+  "contact": {
+    "heading": "Liên hệ",
+    "body": "Nếu có câu hỏi về quyền riêng tư, vui lòng gửi email tới <a href=\"mailto:{email}\">{email}</a>."
+  },
+  "index": {
+    "title": "Chính sách bảo mật",
+    "h1": "Chính sách bảo mật"
+  },
+  "not_found": {
+    "title": "Không tìm thấy trang",
+    "body": "Địa chỉ này không có chính sách bảo mật nào. Các chính sách đang công bố nằm trong danh sách bên dưới."
+  },
+  "services": {
+    "admob": {
+      "summary": "Ứng dụng hiển thị quảng cáo của Google AdMob; Google có thể thu thập một số dữ liệu như mô tả bên dưới.",
+      "heading": "Quảng cáo (Google AdMob)",
+      "intro": "Ứng dụng dùng Google AdMob để hiển thị quảng cáo. Để hiển thị và đo lường quảng cáo, Google có thể thu thập:",
+      "items": [
+        "ID quảng cáo của thiết bị (Android Advertising ID; trên iOS là IDFA, chỉ khi bạn cho phép theo dõi);",
+        "địa chỉ IP và vị trí ước lượng suy ra từ địa chỉ IP;",
+        "dữ liệu tương tác với quảng cáo, dữ liệu chẩn đoán và hiệu năng."
+      ],
+      "closing": "Google xử lý dữ liệu này theo chính sách của họ: <a href=\"https://policies.google.com/technologies/partner-sites?hl=vi\">Cách Google sử dụng thông tin từ các trang web hoặc ứng dụng sử dụng dịch vụ của Google</a> và <a href=\"https://policies.google.com/privacy?hl=vi\">Chính sách quyền riêng tư của Google</a>."
+    },
+    "firebase_crashlytics": {
+      "summary": "Khi ứng dụng gặp sự cố, một báo cáo lỗi ẩn danh được gửi tới Firebase Crashlytics (Google) để chúng tôi sửa lỗi.",
+      "heading": "Báo cáo lỗi (Firebase Crashlytics)",
+      "intro": "Để phát hiện và sửa lỗi, ứng dụng dùng Firebase Crashlytics, một dịch vụ của Google. Khi ứng dụng bị văng hoặc gặp lỗi bất thường, một báo cáo được gửi tới Google gồm:",
+      "items": [
+        "chi tiết kỹ thuật của lỗi (stack trace) và trạng thái ứng dụng tại thời điểm đó;",
+        "model thiết bị, phiên bản hệ điều hành và phiên bản ứng dụng;",
+        "một mã cài đặt ngẫu nhiên do Firebase tạo, không gắn với bạn, tài khoản của bạn hay ID quảng cáo."
+      ],
+      "closing": "Báo cáo lỗi không chứa dữ liệu cá nhân, tiến trình chơi hay thông tin tài khoản; chúng tôi chỉ dùng để sửa lỗi. Google xử lý dữ liệu này thay chúng tôi theo điều khoản <a href=\"https://firebase.google.com/support/privacy?hl=vi\">Quyền riêng tư và bảo mật của Firebase</a> và <a href=\"https://policies.google.com/privacy?hl=vi\">Chính sách quyền riêng tư của Google</a>. Báo cáo được lưu trong 90 ngày."
+    },
+    "firebase_analytics": {
+      "heading": "Số liệu chơi (Google Analytics for Firebase)",
+      "items": [
+        "các sự kiện dịch vụ tự ghi, như lần mở ứng dụng, thời lượng phiên chơi và lần cập nhật ứng dụng;",
+        "model thiết bị, phiên bản hệ điều hành, phiên bản ứng dụng, ngôn ngữ và quốc gia ước lượng (từ địa chỉ IP);",
+        "một mã ngẫu nhiên của bản cài do Firebase tạo và, nếu thiết bị cho phép, ID quảng cáo."
+      ],
+      "closing": "Chúng tôi không bao giờ gửi tên, email hay thông tin tài khoản của bạn, và chỉ dùng số liệu này ở dạng tổng hợp để cải thiện game. Google xử lý dữ liệu này thay chúng tôi theo điều khoản <a href=\"https://firebase.google.com/support/privacy?hl=vi\">Quyền riêng tư và bảo mật của Firebase</a> và <a href=\"https://policies.google.com/privacy?hl=vi\">Chính sách quyền riêng tư của Google</a>. Bạn có thể hạn chế việc dùng ID quảng cáo trong cài đặt thiết bị (xem mục \"Lựa chọn của bạn\"), và gỡ ứng dụng sẽ dừng mọi việc thu thập.",
+      "local_exception": "Ngoại lệ duy nhất là số liệu chơi ẩn danh nêu ở mục \"Số liệu chơi\" bên dưới."
+    }
+  }
 }

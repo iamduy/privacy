@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
-"""Generate the privacy policy site from the sources in this repository.
+"""Generate the privacy policy site from the sources in src/ into docs/.
 
-Sources:
+Sources (src/):
   site.json             address of the site and the defaults every game shares
   services.json         third-party services a game may declare, in page order
   locales/<lang>.json   wording shared by every game
   games/<slug>.json     one game: its facts and its own wording
+  assets/               files copied to the site as they are
 
-Pages (committed, served by GitHub Pages from the repository root):
+Site (docs/, committed, served by GitHub Pages; nothing in it is written by hand):
   <slug>/<lang>.html    policy of one game in one language
   <slug>/index.html     redirect to the game's first language
   <old_slug>/...        redirects from the earlier names of a renamed game
   en.html, vi.html, ... redirects for the one game marked "legacy_root"
   index.html            every game
   404.html              shown for any address that has no page
+  assets/               copy of src/assets/
 
 Usage:
-  python3 build.py          write the pages
-  python3 build.py --check  write nothing; fail if the pages differ from the sources
+  python3 build.py          write the site
+  python3 build.py --check  write nothing; fail if docs/ differs from what src/ says
 """
 from __future__ import annotations
 
@@ -33,8 +35,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
-# Top-level folders that hold sources, so no game may take their name.
-RESERVED = {"assets", "games", "locales", "tests", "index", "404"}
+SRC = "src"
+OUT = "docs"
+# Folders of the site that are not games, so no game may take their name.
+RESERVED = {"assets"}
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 EMAIL = re.compile(r"[^@\s<>\"']+@[^@\s<>\"']+\.[^@\s<>\"']+")
 
@@ -125,21 +129,21 @@ def names(where: str, value, known=None, what="value"):
 
 
 def load_settings(root: Path) -> dict:
-    settings = read_json(root / "site.json", root)
-    keys("site.json", settings, required=("base_url", "developer", "contact_email", "min_age"))
+    settings = read_json(root / SRC / "site.json", root)
+    keys("src/site.json", settings, required=("base_url", "developer", "contact_email", "min_age"))
     if not re.fullmatch(r"https://\S+/", str(settings["base_url"])):
-        raise ConfigError("site.json: base_url must start with https:// and end with /")
-    text("site.json: developer", settings["developer"])
-    email("site.json: contact_email", settings["contact_email"])
-    age("site.json: min_age", settings["min_age"])
+        raise ConfigError("src/site.json: base_url must start with https:// and end with /")
+    text("src/site.json: developer", settings["developer"])
+    email("src/site.json: contact_email", settings["contact_email"])
+    age("src/site.json: min_age", settings["min_age"])
     return settings
 
 
 def load_services(root: Path) -> dict:
-    services = read_json(root / "services.json", root)
-    keys("services.json", services, optional=tuple(services))
+    services = read_json(root / SRC / "services.json", root)
+    keys("src/services.json", services, optional=tuple(services))
     for sid, s in services.items():
-        where = f"services.json: {sid}"
+        where = f"src/services.json: {sid}"
         if not SLUG.fullmatch(sid.replace("_", "-")):
             raise ConfigError(f"{where}: use lower-case letters, digits and _")
         keys(where, s, required=("kind",), optional=("game_text", "requires_kind"))
@@ -175,11 +179,11 @@ def same_shape(where: str, reference, other):
 
 
 def load_locales(root: Path, services: dict) -> dict:
-    locales = {p.stem: read_json(p, root) for p in sorted((root / "locales").glob("*.json"))}
+    locales = {p.stem: read_json(p, root) for p in sorted((root / SRC / "locales").glob("*.json"))}
     if not locales:
-        raise ConfigError("locales/: no language found")
+        raise ConfigError("src/locales/: no language found")
     for lang, L in locales.items():
-        where = f"locales/{lang}.json"
+        where = f"src/locales/{lang}.json"
         keys(where, L, required=("lang_name", "date", "page", "summary", "local", "choices", "children", "changes",
                                  "contact", "index", "not_found", "services"))
         keys(f"{where}: date", L["date"], required=("format",), optional=("months",))
@@ -199,12 +203,12 @@ def load_locales(root: Path, services: dict) -> dict:
     for lang in rest:
         for section in locales[first]:
             if section != "date":
-                same_shape(f"locales/{lang}.json: {section}", locales[first][section], locales[lang][section])
+                same_shape(f"src/locales/{lang}.json: {section}", locales[first][section], locales[lang][section])
     return locales
 
 
 def load_game(path: Path, root: Path, settings: dict, services: dict, locales: dict) -> dict:
-    where = f"games/{path.name}"
+    where = f"src/games/{path.name}"
     game = read_json(path, root)
     retired = [k for k in ("ads", "crash_reporting", "analytics") if isinstance(game, dict) and k in game]
     if retired:
@@ -279,14 +283,14 @@ def load(root: Path = ROOT) -> Site:
     settings = load_settings(root)
     services = load_services(root)
     locales = load_locales(root, services)
-    games = [load_game(p, root, settings, services, locales) for p in sorted((root / "games").glob("*.json"))]
+    games = [load_game(p, root, settings, services, locales) for p in sorted((root / SRC / "games").glob("*.json"))]
 
     taken = {}
     for g in games:
         for address in (g["slug"], *g["old_slugs"]):
             if address in taken:
-                raise ConfigError(f"games/{g['slug']}.json: address \"{address}\" is already used by {taken[address]}")
-            taken[address] = f"games/{g['slug']}.json"
+                raise ConfigError(f"src/games/{g['slug']}.json: address \"{address}\" is already used by {taken[address]}")
+            taken[address] = f"src/games/{g['slug']}.json"
     legacy = [g["slug"] for g in games if g["legacy_root"]]
     if len(legacy) > 1:
         raise ConfigError(f"legacy_root may be set for one game only, found {', '.join(legacy)}")
@@ -485,55 +489,62 @@ def render(site: Site) -> dict:
     return pages
 
 
+def outputs(site: Site, root: Path) -> dict:
+    """Every file of the site, as {path inside docs/: bytes}."""
+    files = {path: content.encode("utf-8") for path, content in render(site).items()}
+    files[".nojekyll"] = b""  # the pages are finished HTML; GitHub must not run them through Jekyll
+    assets = root / SRC / "assets"
+    for file in sorted(assets.rglob("*")):
+        if file.is_file() and not file.name.startswith("."):
+            files[f"assets/{file.relative_to(assets).as_posix()}"] = file.read_bytes()
+    return files
+
+
 def published(root: Path) -> set:
-    """Pages on disk: *.html at the root and one folder down, outside the source folders."""
-    found = {p.name for p in root.glob("*.html")}
-    for folder in root.iterdir():
-        if folder.is_dir() and not folder.name.startswith(".") and folder.name not in RESERVED:
-            found |= {f"{folder.name}/{p.name}" for p in folder.glob("*.html")}
-    return found
+    out = root / OUT
+    return {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file() and p.name != ".DS_Store"}
 
 
-def problems(root: Path, pages: dict) -> list:
-    """What makes the pages on disk differ from what the sources say."""
+def problems(root: Path, files: dict) -> list:
+    """What makes docs/ differ from what the sources say."""
     found = []
-    for path, content in sorted(pages.items()):
-        file = root / path
+    for path, content in sorted(files.items()):
+        file = root / OUT / path
         if not file.is_file():
-            found.append(f"{path}: not written yet")
-        elif file.read_text("utf-8") != content:
-            found.append(f"{path}: out of date")
-    for path in sorted(published(root) - set(pages)):
-        found.append(f"{path}: no source produces this page any more. If it was a published address, "
+            found.append(f"{OUT}/{path}: not written yet")
+        elif file.read_bytes() != content:
+            found.append(f"{OUT}/{path}: out of date")
+    for path in sorted(published(root) - set(files)):
+        found.append(f"{OUT}/{path}: no source produces this file any more. If it was a published address, "
                      f"keep it alive with \"old_slugs\"; otherwise delete the file")
     return found
 
 
 def main(argv=None, root: Path = ROOT) -> int:
-    parser = argparse.ArgumentParser(description="Generate the privacy policy pages.")
-    parser.add_argument("--check", action="store_true", help="write nothing; fail if the pages are out of date")
+    parser = argparse.ArgumentParser(description="Generate the privacy policy site into docs/.")
+    parser.add_argument("--check", action="store_true", help="write nothing; fail if docs/ is out of date")
     args = parser.parse_args(argv)
     try:
         site = load(root)
-        pages = render(site)
+        files = outputs(site, root)
     except ConfigError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
 
     if not args.check:
-        for path, content in pages.items():
-            file = root / path
-            if not file.is_file() or file.read_text("utf-8") != content:
+        for path, content in files.items():
+            file = root / OUT / path
+            if not file.is_file() or file.read_bytes() != content:
                 file.parent.mkdir(parents=True, exist_ok=True)
-                file.write_text(content, "utf-8")
-                print("wrote", path)
-    found = problems(root, pages)
+                file.write_bytes(content)
+                print("wrote", f"{OUT}/{path}")
+    found = problems(root, files)
     for line in found:
         print(f"error: {line}", file=sys.stderr)
     if found and args.check:
-        print("Run python3 build.py and commit the pages it writes.", file=sys.stderr)
+        print("Run python3 build.py and commit what it writes.", file=sys.stderr)
     if not found:
-        print(f"{len(site.games)} games, {len(pages)} pages: up to date")
+        print(f"{len(site.games)} games, {len(files)} files in {OUT}/: up to date")
     return 1 if found else 0
 
 

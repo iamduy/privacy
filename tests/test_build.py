@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "src"
 sys.path.insert(0, str(ROOT))
 
 import build  # noqa: E402
@@ -43,16 +44,15 @@ class Sandbox(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root)
-        shutil.copytree(ROOT / "locales", self.root / "locales")
-        shutil.copy(ROOT / "site.json", self.root)
-        shutil.copy(ROOT / "services.json", self.root)
-        (self.root / "games").mkdir()
+        self.src = self.root / "src"
+        shutil.copytree(SRC, self.src, ignore=shutil.ignore_patterns("games"))
+        (self.src / "games").mkdir()
 
     def game(self, slug, data):
-        (self.root / "games" / f"{slug}.json").write_text(json.dumps(data), "utf-8")
+        (self.src / "games" / f"{slug}.json").write_text(json.dumps(data), "utf-8")
 
     def change(self, path, edit):
-        file = self.root / path
+        file = self.src / path
         data = json.loads(file.read_text("utf-8"))
         edit(data)
         file.write_text(json.dumps(data), "utf-8")
@@ -68,8 +68,8 @@ class Sandbox(unittest.TestCase):
 
 
 class PublishedSite(unittest.TestCase):
-    def test_committed_pages_are_what_the_sources_say(self):
-        self.assertEqual(build.problems(ROOT, build.render(build.load(ROOT))), [])
+    def test_committed_site_is_what_the_sources_say(self):
+        self.assertEqual(build.problems(ROOT, build.outputs(build.load(ROOT), ROOT)), [])
 
     def test_every_game_has_a_page_in_each_of_its_languages(self):
         site = build.load(ROOT)
@@ -82,7 +82,7 @@ class PublishedSite(unittest.TestCase):
 class Pages(Sandbox):
     def test_game_without_services_says_no_ads_and_offers_no_ad_choices(self):
         self.game("quiet-game", PLAIN)
-        L = json.loads((ROOT / "locales/en.json").read_text("utf-8"))
+        L = json.loads((SRC / "locales/en.json").read_text("utf-8"))
         page = self.pages()["quiet-game/en.html"]
         self.assertIn(L["summary"]["no_ads"], page)
         self.assertNotIn(L["choices"]["heading"], page)
@@ -94,14 +94,14 @@ class Pages(Sandbox):
         self.game("quiet-game", PLAIN)
         self.game("other-game", {**PLAIN, "name": "Other", "contact_email": "other@example.com", "min_age": 16})
         pages = self.pages()
-        site = json.loads((ROOT / "site.json").read_text("utf-8"))
+        site = json.loads((SRC / "site.json").read_text("utf-8"))
         self.assertIn(f"mailto:{site['contact_email']}", pages["quiet-game/en.html"])
         self.assertIn("mailto:other@example.com", pages["other-game/en.html"])
         self.assertIn("children under 16", pages["other-game/en.html"])
 
     def test_a_game_tells_its_own_events_before_the_shared_ones(self):
         self.game("busy-game", with_analytics(PLAIN))
-        L = json.loads((ROOT / "locales/vi.json").read_text("utf-8"))
+        L = json.loads((SRC / "locales/vi.json").read_text("utf-8"))
         page = self.pages()["busy-game/vi.html"]
         shared = L["services"]["firebase_analytics"]["items"][0]
         self.assertIn("VI summary.", page)
@@ -111,7 +111,7 @@ class Pages(Sandbox):
 
     def test_services_appear_in_the_order_of_services_json(self):
         self.game("busy-game", with_analytics(PLAIN))
-        L = json.loads((ROOT / "locales/en.json").read_text("utf-8"))
+        L = json.loads((SRC / "locales/en.json").read_text("utf-8"))
         page = self.pages()["busy-game/en.html"]
         order = [page.index(f"<h2>{L['services'][s]['heading']}</h2>") for s in ("admob", "firebase_analytics")]
         choices = page.index(f"<h2>{L['choices']['heading']}</h2>")
@@ -125,7 +125,7 @@ class Pages(Sandbox):
         for lang in ("en", "vi"):
             self.change(f"locales/{lang}.json", lambda L: L["services"].update(store_billing=wording))
         self.game("shop-game", {**PLAIN, "services": ["store_billing"]})
-        L = json.loads((ROOT / "locales/en.json").read_text("utf-8"))
+        L = json.loads((SRC / "locales/en.json").read_text("utf-8"))
         page = self.pages()["shop-game/en.html"]
         self.assertIn("<li>Quiet Game sells extra levels.</li>", page)
         self.assertIn("<h2>Purchases</h2>", page)
@@ -142,7 +142,7 @@ class Pages(Sandbox):
     def test_not_found_page_links_by_full_address(self):
         self.game("quiet-game", PLAIN)
         page = self.pages()["404.html"]
-        base = json.loads((ROOT / "site.json").read_text("utf-8"))["base_url"]
+        base = json.loads((SRC / "site.json").read_text("utf-8"))["base_url"]
         self.assertIn(f'href="{base}quiet-game/vi.html"', page)
         self.assertIn(f'href="{base}assets/style.css"', page)
 
@@ -204,10 +204,10 @@ class Refusals(Sandbox):
         self.refused("effective_date")
         self.game("quiet-game", {**PLAIN, "contact_email": "not an address"})
         self.refused("contact_email")
-        (self.root / "games/quiet-game.json").unlink()
+        (self.src / "games/quiet-game.json").unlink()
         self.game("Quiet_Game", PLAIN)
         self.refused("address")
-        (self.root / "games/Quiet_Game.json").unlink()
+        (self.src / "games/Quiet_Game.json").unlink()
         self.game("assets", PLAIN)
         self.refused("address")
 
@@ -222,7 +222,7 @@ class Refusals(Sandbox):
         self.refused("legacy_root")
 
     def test_key_written_twice(self):
-        (self.root / "games/quiet-game.json").write_text('{"name": "A", "name": "B"}', "utf-8")
+        (self.src / "games/quiet-game.json").write_text('{"name": "A", "name": "B"}', "utf-8")
         self.refused('"name" appears twice')
 
     def test_languages_that_do_not_say_the_same_things(self):
@@ -255,22 +255,38 @@ class Check(Sandbox):
     def test_check_notices_a_hand_edited_page(self):
         self.game("quiet-game", PLAIN)
         self.run_build()
-        (self.root / "quiet-game/en.html").write_text("edited by hand", "utf-8")
+        (self.root / "docs/quiet-game/en.html").write_text("edited by hand", "utf-8")
         self.assertEqual(self.run_build("--check"), 1)
 
     def test_page_left_behind_by_a_removed_game_is_reported_not_deleted(self):
         self.game("quiet-game", PLAIN)
         self.game("gone-game", PLAIN)
         self.run_build()
-        (self.root / "games/gone-game.json").unlink()
+        (self.src / "games/gone-game.json").unlink()
         self.assertEqual(self.run_build(), 1)
-        self.assertTrue((self.root / "gone-game/en.html").is_file())
-        self.assertIn("gone-game/en.html: no source", "\n".join(build.problems(self.root, self.pages())))
+        self.assertTrue((self.root / "docs/gone-game/en.html").is_file())
+        files = build.outputs(build.load(self.root), self.root)
+        self.assertIn("docs/gone-game/en.html: no source", "\n".join(build.problems(self.root, files)))
+
+    def test_assets_are_copied_and_a_changed_stylesheet_is_noticed(self):
+        self.game("quiet-game", PLAIN)
+        self.run_build()
+        css = self.src / "assets/style.css"
+        self.assertEqual((self.root / "docs/assets/style.css").read_bytes(), css.read_bytes())
+        self.assertTrue((self.root / "docs/.nojekyll").is_file())
+        css.write_text(css.read_text("utf-8") + "\nbody { margin: 0; }\n", "utf-8")
+        self.assertEqual(self.run_build("--check"), 1)
+
+    def test_stray_file_anywhere_in_the_site_is_reported(self):
+        self.game("quiet-game", PLAIN)
+        self.run_build()
+        (self.root / "docs/quiet-game/notes.txt").write_text("left here by hand", "utf-8")
+        self.assertEqual(self.run_build("--check"), 1)
 
     def test_broken_source_fails_without_writing(self):
         self.game("quiet-game", {**PLAIN, "services": ["nope"]})
         self.assertEqual(self.run_build(), 1)
-        self.assertFalse((self.root / "index.html").exists())
+        self.assertFalse((self.root / "docs").exists())
 
 
 if __name__ == "__main__":

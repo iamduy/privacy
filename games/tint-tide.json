@@ -13,9 +13,6 @@
   "privacy_options_in_app": true,
   "reset_progress_in_app": true,
   "legacy_root": true,
-  "old_slugs": [
-    "color-flood"
-  ],
   "text": {
     "en": {
       "intro": "Tint Tide is a color-filling puzzle game. This page explains what data is used when you play and what choices you have.",

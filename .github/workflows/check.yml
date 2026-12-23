@@ -1,0 +1,19 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sources are valid and the generator behaves
+        run: python3 -m unittest discover -s tests -v
+      - name: Committed pages match the sources
+        run: python3 build.py --check

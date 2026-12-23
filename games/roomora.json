@@ -1,15 +1,12 @@
 {
   "name": "Roomora",
   "effective_date": "2026-12-23",
-  "developer": "Joey Studio",
-  "contact_email": "duongkhanhduy.dev@gmail.com",
   "languages": [
     "en",
     "vi"
   ],
-  "ads": null,
+  "services": [],
   "reset_progress_in_app": true,
-  "min_age": 13,
   "text": {
     "en": {
       "intro": "Roomora is a relaxing game about tidying the rooms of an old house. This page explains what data the game keeps when you play and what choices you have.",

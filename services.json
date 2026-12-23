@@ -1,0 +1,19 @@
+{
+  "admob": {
+    "kind": "ads"
+  },
+  "firebase_crashlytics": {
+    "kind": "crash_reporting"
+  },
+  "firebase_analytics": {
+    "kind": "analytics",
+    "game_text": [
+      "summary",
+      "intro",
+      "items"
+    ],
+    "requires_kind": [
+      "ads"
+    ]
+  }
+}

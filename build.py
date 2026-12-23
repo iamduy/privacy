@@ -1,29 +1,305 @@
 #!/usr/bin/env python3
-"""Generate privacy policy pages for every game in games/*.json.
+"""Generate the privacy policy site from the sources in this repository.
 
-Output (committed, served by GitHub Pages from the repo root):
-  <slug>/<lang>.html   policy page per game and language
-  <slug>/index.html    redirect to the game's first language
-  index.html           list of all games
-  en.html, vi.html     legacy redirects for the game marked "legacy_root"
-  <old_slug>/...       redirects from each of the game's "old_slugs" (renamed games)
+Sources:
+  site.json             address of the site and the defaults every game shares
+  services.json         third-party services a game may declare, in page order
+  locales/<lang>.json   wording shared by every game
+  games/<slug>.json     one game: its facts and its own wording
 
-Usage: python3 build.py
+Pages (committed, served by GitHub Pages from the repository root):
+  <slug>/<lang>.html    policy of one game in one language
+  <slug>/index.html     redirect to the game's first language
+  <old_slug>/...        redirects from the earlier names of a renamed game
+  en.html, vi.html, ... redirects for the one game marked "legacy_root"
+  index.html            every game
+  404.html              shown for any address that has no page
+
+Usage:
+  python3 build.py          write the pages
+  python3 build.py --check  write nothing; fail if the pages differ from the sources
 """
+from __future__ import annotations
+
+import argparse
 import html
 import json
+import re
+import string
+import sys
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-LOCALES = {p.stem: json.loads(p.read_text("utf-8")) for p in sorted((ROOT / "locales").glob("*.json"))}
+
+# Top-level folders that hold sources, so no game may take their name.
+RESERVED = {"assets", "games", "locales", "tests", "index", "404"}
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+EMAIL = re.compile(r"[^@\s<>\"']+@[^@\s<>\"']+\.[^@\s<>\"']+")
+
+KINDS = ("ads", "crash_reporting", "analytics", "other")
+SERVICE_FIELDS = ("summary", "heading", "intro", "items", "closing")
+# Only these may come from a game; the heading and the closing paragraph are the same for every game.
+GAME_FIELDS = ("summary", "intro", "items")
 
 
-def fmt_date(iso, lang):
+class ConfigError(Exception):
+    """A source file says something the generator cannot publish."""
+
+
+@dataclass
+class Site:
+    settings: dict
+    services: dict
+    locales: dict
+    games: list
+
+
+# ---------------------------------------------------------------- reading
+
+def read_json(path: Path, root: Path):
+    def no_repeats(pairs):
+        seen = {}
+        for key, value in pairs:
+            if key in seen:
+                raise ConfigError(f"{path.relative_to(root)}: \"{key}\" appears twice")
+            seen[key] = value
+        return seen
+
+    try:
+        return json.loads(path.read_text("utf-8"), object_pairs_hook=no_repeats)
+    except FileNotFoundError:
+        raise ConfigError(f"{path.relative_to(root)}: file is missing") from None
+    except json.JSONDecodeError as e:
+        raise ConfigError(f"{path.relative_to(root)}: not valid JSON ({e})") from None
+
+
+def keys(where: str, data, required=(), optional=()):
+    if not isinstance(data, dict):
+        raise ConfigError(f"{where}: expected an object")
+    missing = [k for k in required if k not in data]
+    if missing:
+        raise ConfigError(f"{where}: missing {', '.join(missing)}")
+    unknown = [k for k in data if k not in required and k not in optional]
+    if unknown:
+        raise ConfigError(f"{where}: unknown {', '.join(unknown)}")
+
+
+def text(where: str, value):
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"{where}: expected some text")
+
+
+def texts(where: str, value):
+    if not isinstance(value, list) or not value:
+        raise ConfigError(f"{where}: expected a list of texts")
+    for i, item in enumerate(value):
+        text(f"{where}[{i}]", item)
+
+
+def flag(where: str, value):
+    if not isinstance(value, bool):
+        raise ConfigError(f"{where}: expected true or false")
+
+
+def age(where: str, value):
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 < value < 100:
+        raise ConfigError(f"{where}: expected an age in years")
+
+
+def email(where: str, value):
+    if not isinstance(value, str) or not EMAIL.fullmatch(value):
+        raise ConfigError(f"{where}: expected an email address")
+
+
+def names(where: str, value, known=None, what="value"):
+    if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
+        raise ConfigError(f"{where}: expected a list of names")
+    if len(set(value)) != len(value):
+        raise ConfigError(f"{where}: lists a name twice")
+    if known is not None:
+        for x in value:
+            if x not in known:
+                raise ConfigError(f"{where}: unknown {what} \"{x}\" (known: {', '.join(known) or 'none'})")
+
+
+def load_settings(root: Path) -> dict:
+    settings = read_json(root / "site.json", root)
+    keys("site.json", settings, required=("base_url", "developer", "contact_email", "min_age"))
+    if not re.fullmatch(r"https://\S+/", str(settings["base_url"])):
+        raise ConfigError("site.json: base_url must start with https:// and end with /")
+    text("site.json: developer", settings["developer"])
+    email("site.json: contact_email", settings["contact_email"])
+    age("site.json: min_age", settings["min_age"])
+    return settings
+
+
+def load_services(root: Path) -> dict:
+    services = read_json(root / "services.json", root)
+    keys("services.json", services, optional=tuple(services))
+    for sid, s in services.items():
+        where = f"services.json: {sid}"
+        if not SLUG.fullmatch(sid.replace("_", "-")):
+            raise ConfigError(f"{where}: use lower-case letters, digits and _")
+        keys(where, s, required=("kind",), optional=("game_text", "requires_kind"))
+        if s["kind"] not in KINDS:
+            raise ConfigError(f"{where}: kind must be one of {', '.join(KINDS)}")
+        names(f"{where}: game_text", s.setdefault("game_text", []), GAME_FIELDS, "field")
+        names(f"{where}: requires_kind", s.setdefault("requires_kind", []), KINDS, "kind")
+    return services
+
+
+def placeholders(value: str) -> set:
+    return {name for _, name, _, _ in string.Formatter().parse(value) if name}
+
+
+def same_shape(where: str, reference, other):
+    """Every language says the same things: same keys, same list lengths, same {placeholders}."""
+    if type(reference) is not type(other):
+        raise ConfigError(f"{where}: differs in kind from the first language")
+    if isinstance(reference, dict):
+        if set(reference) != set(other):
+            odd = sorted(set(reference) ^ set(other))
+            raise ConfigError(f"{where}: {', '.join(odd)} not present in every language")
+        for k in reference:
+            same_shape(f"{where}.{k}", reference[k], other[k])
+    elif isinstance(reference, list):
+        if len(reference) != len(other):
+            raise ConfigError(f"{where}: lists differ in length between languages")
+        for i, (a, b) in enumerate(zip(reference, other)):
+            same_shape(f"{where}[{i}]", a, b)
+    elif isinstance(reference, str):
+        if placeholders(reference) != placeholders(other):
+            raise ConfigError(f"{where}: {{placeholders}} differ between languages")
+
+
+def load_locales(root: Path, services: dict) -> dict:
+    locales = {p.stem: read_json(p, root) for p in sorted((root / "locales").glob("*.json"))}
+    if not locales:
+        raise ConfigError("locales/: no language found")
+    for lang, L in locales.items():
+        where = f"locales/{lang}.json"
+        keys(where, L, required=("lang_name", "date", "page", "summary", "local", "choices", "children", "changes",
+                                 "contact", "index", "not_found", "services"))
+        keys(f"{where}: date", L["date"], required=("format",), optional=("months",))
+        try:
+            format_date(L, "2000-01-31")
+        except (KeyError, IndexError, ValueError, TypeError) as e:
+            raise ConfigError(f"{where}: date cannot be written ({e!r})") from None
+        names(f"{where}: services", list(L["services"]), list(services), "service")
+        for sid, s in services.items():
+            if sid not in L["services"]:
+                raise ConfigError(f"{where}: services.{sid} has no wording")
+            shared = [f for f in SERVICE_FIELDS if f not in s["game_text"] or f == "items"]
+            extra = ("local_exception",) if s["kind"] == "analytics" else ()
+            keys(f"{where}: services.{sid}", L["services"][sid], required=(*shared, *extra))
+            texts(f"{where}: services.{sid}.items", L["services"][sid]["items"])
+    first, *rest = locales
+    for lang in rest:
+        for section in locales[first]:
+            if section != "date":
+                same_shape(f"locales/{lang}.json: {section}", locales[first][section], locales[lang][section])
+    return locales
+
+
+def load_game(path: Path, root: Path, settings: dict, services: dict, locales: dict) -> dict:
+    where = f"games/{path.name}"
+    game = read_json(path, root)
+    retired = [k for k in ("ads", "crash_reporting", "analytics") if isinstance(game, dict) and k in game]
+    if retired:
+        raise ConfigError(f"{where}: {', '.join(retired)} is the old layout; list the services under \"services\"")
+    keys(where, game, required=("name", "effective_date", "languages", "services", "text"),
+         optional=("developer", "contact_email", "min_age", "privacy_options_in_app", "reset_progress_in_app",
+                   "legacy_root", "old_slugs"))
+    if not SLUG.fullmatch(path.stem) or path.stem in RESERVED:
+        raise ConfigError(f"{where}: the file name becomes the address; use lower-case letters, digits and -")
+    game["slug"] = path.stem
+    for k in ("developer", "contact_email", "min_age"):
+        game.setdefault(k, settings[k])
+    for k in ("privacy_options_in_app", "reset_progress_in_app", "legacy_root"):
+        flag(f"{where}: {k}", game.setdefault(k, False))
+    text(f"{where}: name", game["name"])
+    text(f"{where}: developer", game["developer"])
+    email(f"{where}: contact_email", game["contact_email"])
+    age(f"{where}: min_age", game["min_age"])
+    try:
+        date.fromisoformat(game["effective_date"])
+    except (TypeError, ValueError):
+        raise ConfigError(f"{where}: effective_date must look like 2026-12-31") from None
+
+    names(f"{where}: languages", game["languages"], list(locales), "language")
+    if not game["languages"]:
+        raise ConfigError(f"{where}: languages is empty")
+    names(f"{where}: services", game["services"], list(services), "service")
+    names(f"{where}: old_slugs", game.setdefault("old_slugs", []))
+    for old in game["old_slugs"]:
+        if not SLUG.fullmatch(old) or old in RESERVED:
+            raise ConfigError(f"{where}: old_slugs \"{old}\" cannot be an address")
+
+    kinds = {services[sid]["kind"] for sid in game["services"]}
+    for sid in game["services"]:
+        for kind in services[sid]["requires_kind"]:
+            if kind not in kinds:
+                raise ConfigError(f"{where}: the wording of {sid} refers to a section that only appears with a "
+                                  f"service of kind \"{kind}\"; add one or extend the wording first")
+    if game["privacy_options_in_app"] and "ads" not in kinds:
+        raise ConfigError(f"{where}: privacy_options_in_app is only mentioned next to ads, and the game has none")
+
+    keys(f"{where}: text", game["text"], required=tuple(game["languages"]))
+    for lang, t in game["text"].items():
+        at = f"{where}: text.{lang}"
+        keys(at, t, required=("intro", "local_data"), optional=("reset_label", "services", "extra_sections"))
+        text(f"{at}.intro", t["intro"])
+        text(f"{at}.local_data", t["local_data"])
+        if "reset_label" in t:
+            text(f"{at}.reset_label", t["reset_label"])
+            if not game["reset_progress_in_app"]:
+                raise ConfigError(f"{at}.reset_label: never shown, because reset_progress_in_app is not true")
+        own = {sid: services[sid]["game_text"] for sid in game["services"] if services[sid]["game_text"]}
+        keys(f"{at}.services", t.get("services", {}), required=tuple(own))
+        for sid, fields in own.items():
+            keys(f"{at}.services.{sid}", t["services"][sid], required=tuple(fields))
+            for f in fields:
+                (texts if f == "items" else text)(f"{at}.services.{sid}.{f}", t["services"][sid][f])
+        sections = t.get("extra_sections", [])
+        if not isinstance(sections, list):
+            raise ConfigError(f"{at}.extra_sections: expected a list")
+        for i, sec in enumerate(sections):
+            keys(f"{at}.extra_sections[{i}]", sec, required=("heading", "html"))
+            text(f"{at}.extra_sections[{i}].heading", sec["heading"])
+            text(f"{at}.extra_sections[{i}].html", sec["html"])
+    counts = {len(t.get("extra_sections", [])) for t in game["text"].values()}
+    if len(counts) > 1:
+        raise ConfigError(f"{where}: extra_sections differ in number between languages")
+    return game
+
+
+def load(root: Path = ROOT) -> Site:
+    settings = load_settings(root)
+    services = load_services(root)
+    locales = load_locales(root, services)
+    games = [load_game(p, root, settings, services, locales) for p in sorted((root / "games").glob("*.json"))]
+
+    taken = {}
+    for g in games:
+        for address in (g["slug"], *g["old_slugs"]):
+            if address in taken:
+                raise ConfigError(f"games/{g['slug']}.json: address \"{address}\" is already used by {taken[address]}")
+            taken[address] = f"games/{g['slug']}.json"
+    legacy = [g["slug"] for g in games if g["legacy_root"]]
+    if len(legacy) > 1:
+        raise ConfigError(f"legacy_root may be set for one game only, found {', '.join(legacy)}")
+    return Site(settings, services, locales, games)
+
+
+# ---------------------------------------------------------------- writing
+
+def format_date(L: dict, iso: str) -> str:
     d = date.fromisoformat(iso)
-    if lang == "vi":
-        return f"{d.day:02d}/{d.month:02d}/{d.year}"
-    return f"{d.strftime('%B')} {d.day}, {d.year}"
+    months = L["date"].get("months")
+    return L["date"]["format"].format(day=d.day, month=d.month, year=d.year,
+                                      month_name=months[d.month - 1] if months else d.month)
 
 
 def head(lang, title, css=None, extra=""):
@@ -47,112 +323,121 @@ def redirect_page(target, title):
 """
 
 
-def policy_page(game, lang):
-    L = LOCALES[lang]
+def bullet_list(items):
+    return ["<ul>", *[f"  <li>{x}</li>" for x in items], "</ul>"]
+
+
+def policy_page(site: Site, game: dict, lang: str) -> str:
+    L = site.locales[lang]
     t = game["text"][lang]
-    v = {
+    values = {
         "name": html.escape(game["name"]),
         "developer": html.escape(game["developer"]),
         "email": game["contact_email"],
-        "date": fmt_date(game["effective_date"], lang),
-        "min_age": game.get("min_age", 13),
+        "date": format_date(L, game["effective_date"]),
+        "min_age": game["min_age"],
         "local_data": t["local_data"],
-        "reset_label": t.get("reset_label", L["reset_label"]),
+        "reset_label": t.get("reset_label", L["local"]["reset_label"]),
     }
-    s = lambda key: L[key].format(**v)  # noqa: E731
-    ads = game.get("ads")
-    crash = game.get("crash_reporting")
-    analytics = game.get("analytics")
+
+    def say(section, key):
+        return L[section][key].format(**values)
+
+    # The order of services.json is the order on the page, whatever order the game lists them in.
+    used = []
+    for sid, service in site.services.items():
+        if sid not in game["services"]:
+            continue
+        shared = L["services"][sid]
+        own = t.get("services", {}).get(sid, {})
+        used.append({
+            "kind": service["kind"],
+            "summary": own.get("summary") or shared["summary"].format(**values),
+            "heading": shared["heading"].format(**values),
+            "intro": own.get("intro") or shared["intro"].format(**values),
+            "items": [*own.get("items", []), *shared["items"]],
+            "closing": shared["closing"].format(**values),
+            "local_exception": shared.get("local_exception", "").format(**values),
+        })
+    ads = [s for s in used if s["kind"] == "ads"]
 
     others = [o for o in game["languages"] if o != lang]
-    switch = " ".join(f'<a href="{o}.html" hreflang="{o}">{LOCALES[o]["lang_name"]}</a>' for o in others)
+    switch = " ".join(f'<a href="{o}.html" hreflang="{o}">{site.locales[o]["lang_name"]}</a>' for o in others)
 
-    summary = [s("summary_no_account"), s("summary_no_collect")]
-    summary.append(s("summary_ads_admob") if ads == "admob" else s("summary_no_ads"))
-    if crash == "firebase_crashlytics":
-        summary.append(s("summary_crash_firebase"))
-    if analytics == "firebase_analytics":
-        summary.append(s("summary_analytics_firebase"))
+    summary = [say("summary", "no_account"), say("summary", "no_collect")]
+    summary += [s["summary"] for s in ads] or [say("summary", "no_ads")]
+    summary += [s["summary"] for s in used if s["kind"] != "ads"]
+
+    local = say("local", "body")
+    if game["reset_progress_in_app"]:
+        local += " " + say("local", "reset")
+    for s in used:
+        if s["local_exception"]:
+            local += " " + s["local_exception"]
 
     out = [f'<span class="lang">{switch}</span>'] if switch else []
-    out += [f"<h1>{s('h1')}</h1>",
-           f'<p class="meta">{s("meta")}</p>',
-           "",
-           f"<p>{t['intro']}</p>",
-           "",
-           f"<h2>{s('summary_h')}</h2>",
-           '<div class="card">',
-           "  <ul>",
-           *[f"    <li>{x}</li>" for x in summary],
-           "  </ul>",
-           "</div>",
-           "",
-           f"<h2>{s('local_h')}</h2>",
-           f"<p>{s('local_p')}" + (f" {s('local_reset')}" if game.get("reset_progress_in_app") else "")
-           + (f" {s('local_analytics')}" if analytics == "firebase_analytics" else "") + "</p>"]
+    out += [f"<h1>{say('page', 'h1')}</h1>",
+            f'<p class="meta">{say("page", "meta")}</p>',
+            "",
+            f"<p>{t['intro']}</p>",
+            "",
+            f"<h2>{say('summary', 'heading')}</h2>",
+            '<div class="card">',
+            "  <ul>",
+            *[f"    <li>{x}</li>" for x in summary],
+            "  </ul>",
+            "</div>",
+            "",
+            f"<h2>{say('local', 'heading')}</h2>",
+            f"<p>{local}</p>"]
 
-    if ads == "admob":
-        choices = []
-        if game.get("privacy_options_in_app"):
-            choices.append(s("choices_consent"))
-        choices += [s("choices_ios"), s("choices_android")]
+    for s in used:
         out += ["",
-                f"<h2>{s('admob_h')}</h2>",
-                f"<p>{s('admob_p')}</p>",
-                "<ul>", *[f"  <li>{x}</li>" for x in L["admob_items"]], "</ul>",
-                f"<p>{s('admob_policies')}</p>",
-                "",
-                f"<h2>{s('choices_h')}</h2>",
-                "<ul>", *[f"  <li>{x}</li>" for x in choices], "</ul>",
-                f"<p>{s('choices_decline')}</p>"]
-    elif ads:
-        raise SystemExit(f"{game['slug']}: unsupported ads provider {ads!r}")
-
-    if crash == "firebase_crashlytics":
-        out += ["",
-                f"<h2>{s('crash_h')}</h2>",
-                f"<p>{s('crash_p')}</p>",
-                "<ul>", *[f"  <li>{x}</li>" for x in L["crash_items"]], "</ul>",
-                f"<p>{s('crash_policies')}</p>"]
-    elif crash:
-        raise SystemExit(f"{game['slug']}: unsupported crash reporting provider {crash!r}")
-
-    if analytics == "firebase_analytics":
-        out += ["",
-                f"<h2>{s('analytics_h')}</h2>",
-                f"<p>{s('analytics_p')}</p>",
-                "<ul>", *[f"  <li>{x}</li>" for x in L["analytics_items"]], "</ul>",
-                f"<p>{s('analytics_policies')}</p>"]
-    elif analytics:
-        raise SystemExit(f"{game['slug']}: unsupported analytics provider {analytics!r}")
+                f"<h2>{s['heading']}</h2>",
+                f"<p>{s['intro']}</p>",
+                *bullet_list(s["items"]),
+                f"<p>{s['closing']}</p>"]
+        if ads and s is ads[-1]:
+            choices = [say("choices", "consent")] if game["privacy_options_in_app"] else []
+            choices += [say("choices", "ios"), say("choices", "android")]
+            out += ["",
+                    f"<h2>{say('choices', 'heading')}</h2>",
+                    *bullet_list(choices),
+                    f"<p>{say('choices', 'decline')}</p>"]
 
     for sec in t.get("extra_sections", []):
         out += ["", f"<h2>{sec['heading']}</h2>", sec["html"]]
 
-    children = s("children_p") + (" " + s("children_ads") if ads else "")
+    children = say("children", "body") + (" " + say("children", "ads") if ads else "")
     out += ["",
-            f"<h2>{s('children_h')}</h2>", f"<p>{children}</p>",
+            f"<h2>{say('children', 'heading')}</h2>", f"<p>{children}</p>",
             "",
-            f"<h2>{s('changes_h')}</h2>", f"<p>{s('changes_p')}</p>",
+            f"<h2>{say('changes', 'heading')}</h2>", f"<p>{say('changes', 'body')}</p>",
             "",
-            f"<h2>{s('contact_h')}</h2>", f"<p>{s('contact_p')}</p>"]
+            f"<h2>{say('contact', 'heading')}</h2>", f"<p>{say('contact', 'body')}</p>"]
 
     body = "\n".join(f"  {line}" if line else "" for line in out)
-    return head(lang, s("title"), "../assets/style.css") + f"<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n"
+    return head(lang, say("page", "title"), "../assets/style.css") + f"<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n"
 
 
-def index_page(games):
+def game_list(site: Site, base: str = "") -> str:
     items = []
-    for g in games:
-        links = " · ".join(f'<a href="{g["slug"]}/{lang}.html" hreflang="{lang}">{LOCALES[lang]["lang_name"]}</a>' for lang in g["languages"])
+    for g in site.games:
+        links = " · ".join(
+            f'<a href="{base}{g["slug"]}/{lang}.html" hreflang="{lang}">{site.locales[lang]["lang_name"]}</a>'
+            for lang in g["languages"])
         items.append(f"      <li><strong>{html.escape(g['name'])}</strong> — {links}</li>")
-    L = LOCALES["en"]
-    return head("en", L["index_title"], "assets/style.css") + f"""<body>
+    return "\n".join(items)
+
+
+def index_page(site: Site) -> str:
+    L = site.locales["en"] if "en" in site.locales else next(iter(site.locales.values()))
+    return head("en", L["index"]["title"], "assets/style.css") + f"""<body>
 <main>
-  <h1>{L['index_h1']}</h1>
+  <h1>{L['index']['h1']}</h1>
   <div class="card">
     <ul>
-{chr(10).join(items)}
+{game_list(site)}
     </ul>
   </div>
 </main>
@@ -161,37 +446,96 @@ def index_page(games):
 """
 
 
-def write(path, content):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, "utf-8")
-    print("wrote", path.relative_to(ROOT))
+def not_found_page(site: Site) -> str:
+    # GitHub Pages serves this for any missing address, at any depth, so every link in it is absolute.
+    base = site.settings["base_url"]
+    title = " · ".join(L["not_found"]["title"] for L in site.locales.values())
+    lines = "\n".join(f'  <p lang="{lang}">{L["not_found"]["body"]}</p>' for lang, L in site.locales.items())
+    return head("en", title, f"{base}assets/style.css") + f"""<body>
+<main>
+  <h1>{html.escape(title)}</h1>
+{lines}
+  <div class="card">
+    <ul>
+{game_list(site, base)}
+    </ul>
+  </div>
+</main>
+</body>
+</html>
+"""
 
 
-def main():
-    games = []
-    for p in sorted((ROOT / "games").glob("*.json")):
-        game = json.loads(p.read_text("utf-8"))
-        game["slug"] = p.stem
-        for lang in game["languages"]:
-            if lang not in LOCALES:
-                raise SystemExit(f"{p.name}: no locales/{lang}.json")
-            if lang not in game["text"]:
-                raise SystemExit(f"{p.name}: missing text.{lang}")
-        games.append(game)
-
-    for g in games:
+def render(site: Site) -> dict:
+    """Every page of the site, as {path from the repository root: content}."""
+    pages = {}
+    for g in site.games:
+        slug, title = g["slug"], f"{g['name']} Privacy Policy"
         for lang in g["languages"]:
-            write(ROOT / g["slug"] / f"{lang}.html", policy_page(g, lang))
-        write(ROOT / g["slug"] / "index.html", redirect_page(f"{g['languages'][0]}.html", f"{g['name']} Privacy Policy"))
-        if g.get("legacy_root"):
+            pages[f"{slug}/{lang}.html"] = policy_page(site, g, lang)
+        pages[f"{slug}/index.html"] = redirect_page(f"{g['languages'][0]}.html", title)
+        if g["legacy_root"]:
             for lang in g["languages"]:
-                write(ROOT / f"{lang}.html", redirect_page(f"{g['slug']}/{lang}.html", f"{g['name']} Privacy Policy"))
-        for old in g.get("old_slugs", []):
+                pages[f"{lang}.html"] = redirect_page(f"{slug}/{lang}.html", title)
+        for old in g["old_slugs"]:
             for page in [*g["languages"], "index"]:
-                write(ROOT / old / f"{page}.html", redirect_page(f"../{g['slug']}/{page}.html", f"{g['name']} Privacy Policy"))
+                pages[f"{old}/{page}.html"] = redirect_page(f"../{slug}/{page}.html", title)
+    pages["index.html"] = index_page(site)
+    pages["404.html"] = not_found_page(site)
+    return pages
 
-    write(ROOT / "index.html", index_page(games))
+
+def published(root: Path) -> set:
+    """Pages on disk: *.html at the root and one folder down, outside the source folders."""
+    found = {p.name for p in root.glob("*.html")}
+    for folder in root.iterdir():
+        if folder.is_dir() and not folder.name.startswith(".") and folder.name not in RESERVED:
+            found |= {f"{folder.name}/{p.name}" for p in folder.glob("*.html")}
+    return found
+
+
+def problems(root: Path, pages: dict) -> list:
+    """What makes the pages on disk differ from what the sources say."""
+    found = []
+    for path, content in sorted(pages.items()):
+        file = root / path
+        if not file.is_file():
+            found.append(f"{path}: not written yet")
+        elif file.read_text("utf-8") != content:
+            found.append(f"{path}: out of date")
+    for path in sorted(published(root) - set(pages)):
+        found.append(f"{path}: no source produces this page any more. If it was a published address, "
+                     f"keep it alive with \"old_slugs\"; otherwise delete the file")
+    return found
+
+
+def main(argv=None, root: Path = ROOT) -> int:
+    parser = argparse.ArgumentParser(description="Generate the privacy policy pages.")
+    parser.add_argument("--check", action="store_true", help="write nothing; fail if the pages are out of date")
+    args = parser.parse_args(argv)
+    try:
+        site = load(root)
+        pages = render(site)
+    except ConfigError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+
+    if not args.check:
+        for path, content in pages.items():
+            file = root / path
+            if not file.is_file() or file.read_text("utf-8") != content:
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(content, "utf-8")
+                print("wrote", path)
+    found = problems(root, pages)
+    for line in found:
+        print(f"error: {line}", file=sys.stderr)
+    if found and args.check:
+        print("Run python3 build.py and commit the pages it writes.", file=sys.stderr)
+    if not found:
+        print(f"{len(site.games)} games, {len(pages)} pages: up to date")
+    return 1 if found else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

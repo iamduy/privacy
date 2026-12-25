@@ -10,7 +10,7 @@
 <main>
   <span class="lang"><a href="en.html" hreflang="en">English</a></span>
   <h1>Chính sách bảo mật của Tint Tide</h1>
-  <p class="meta">Ngày hiệu lực: 28/10/2026 · Nhà phát triển: Joey Studio</p>
+  <p class="meta">Ngày hiệu lực: 25/12/2026 · Nhà phát triển: Joey Studio</p>
 
   <p>Tint Tide là trò chơi giải đố tô màu. Trang này giải thích dữ liệu nào được dùng khi bạn chơi và bạn có những lựa chọn gì.</p>
 
@@ -22,6 +22,7 @@
       <li>Ứng dụng hiển thị quảng cáo của Google AdMob; Google có thể thu thập một số dữ liệu như mô tả bên dưới.</li>
       <li>Khi ứng dụng gặp sự cố, một báo cáo lỗi ẩn danh được gửi tới Firebase Crashlytics (Google) để chúng tôi sửa lỗi.</li>
       <li>Số liệu chơi ẩn danh (như bạn qua màn nào, trong bao nhiêu lượt) được gửi tới Google Analytics for Firebase để chúng tôi điều chỉnh độ khó và quảng cáo.</li>
+      <li>Ứng dụng tải cài đặt từ Firebase Remote Config (Google), như có bật quảng cáo hay không, để chúng tôi đổi được mà không cần bản cập nhật.</li>
     </ul>
   </div>
 
@@ -64,6 +65,14 @@
     <li>một mã ngẫu nhiên của bản cài do Firebase tạo và, nếu thiết bị cho phép, ID quảng cáo.</li>
   </ul>
   <p>Chúng tôi không bao giờ gửi tên, email hay thông tin tài khoản của bạn, và chỉ dùng số liệu này ở dạng tổng hợp để cải thiện game. Google xử lý dữ liệu này thay chúng tôi theo điều khoản <a href="https://firebase.google.com/support/privacy?hl=vi">Quyền riêng tư và bảo mật của Firebase</a> và <a href="https://policies.google.com/privacy?hl=vi">Chính sách quyền riêng tư của Google</a>. Bạn có thể hạn chế việc dùng ID quảng cáo trong cài đặt thiết bị (xem mục "Lựa chọn của bạn"), và gỡ ứng dụng sẽ dừng mọi việc thu thập.</p>
+
+  <h2>Cài đặt từ xa (Firebase Remote Config)</h2>
+  <p>Một số cài đặt của ứng dụng (ví dụ bật hay tắt một tính năng như quảng cáo) có thể được chúng tôi đổi mà không cần phát hành bản cập nhật. Để làm vậy, ứng dụng hỏi Firebase Remote Config, một dịch vụ của Google, để lấy cài đặt mới nhất, tối đa khoảng một lần mỗi giờ. Yêu cầu này gồm:</p>
+  <ul>
+    <li>một mã cài đặt ngẫu nhiên do Firebase tạo, không gắn với bạn, tài khoản của bạn hay ID quảng cáo;</li>
+    <li>phiên bản ứng dụng, hệ điều hành, ngôn ngữ và vùng đặt trên máy, để chọn đúng cài đặt.</li>
+  </ul>
+  <p>Yêu cầu không chứa tiến trình chơi, sự kiện chơi hay dữ liệu cá nhân; cài đặt mới có hiệu lực từ lần mở ứng dụng sau. Google xử lý dữ liệu này thay chúng tôi theo điều khoản <a href="https://firebase.google.com/support/privacy?hl=vi">Quyền riêng tư và bảo mật của Firebase</a> và <a href="https://policies.google.com/privacy?hl=vi">Chính sách quyền riêng tư của Google</a>.</p>
 
   <h2>Trẻ em</h2>
   <p>Tint Tide không hướng tới trẻ em dưới 13 tuổi. Quảng cáo trong ứng dụng được giới hạn ở nội dung phù hợp với mọi lứa tuổi.</p>

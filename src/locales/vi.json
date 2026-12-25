@@ -80,6 +80,16 @@
       ],
       "closing": "Chúng tôi không bao giờ gửi tên, email hay thông tin tài khoản của bạn, và chỉ dùng số liệu này ở dạng tổng hợp để cải thiện game. Google xử lý dữ liệu này thay chúng tôi theo điều khoản <a href=\"https://firebase.google.com/support/privacy?hl=vi\">Quyền riêng tư và bảo mật của Firebase</a> và <a href=\"https://policies.google.com/privacy?hl=vi\">Chính sách quyền riêng tư của Google</a>. Bạn có thể hạn chế việc dùng ID quảng cáo trong cài đặt thiết bị (xem mục \"Lựa chọn của bạn\"), và gỡ ứng dụng sẽ dừng mọi việc thu thập.",
       "local_exception": "Ngoại lệ duy nhất là số liệu chơi ẩn danh nêu ở mục \"Số liệu chơi\" bên dưới."
+    },
+    "firebase_remote_config": {
+      "summary": "Ứng dụng tải cài đặt từ Firebase Remote Config (Google), như có bật quảng cáo hay không, để chúng tôi đổi được mà không cần bản cập nhật.",
+      "heading": "Cài đặt từ xa (Firebase Remote Config)",
+      "intro": "Một số cài đặt của ứng dụng (ví dụ bật hay tắt một tính năng như quảng cáo) có thể được chúng tôi đổi mà không cần phát hành bản cập nhật. Để làm vậy, ứng dụng hỏi Firebase Remote Config, một dịch vụ của Google, để lấy cài đặt mới nhất, tối đa khoảng một lần mỗi giờ. Yêu cầu này gồm:",
+      "items": [
+        "một mã cài đặt ngẫu nhiên do Firebase tạo, không gắn với bạn, tài khoản của bạn hay ID quảng cáo;",
+        "phiên bản ứng dụng, hệ điều hành, ngôn ngữ và vùng đặt trên máy, để chọn đúng cài đặt."
+      ],
+      "closing": "Yêu cầu không chứa tiến trình chơi, sự kiện chơi hay dữ liệu cá nhân; cài đặt mới có hiệu lực từ lần mở ứng dụng sau. Google xử lý dữ liệu này thay chúng tôi theo điều khoản <a href=\"https://firebase.google.com/support/privacy?hl=vi\">Quyền riêng tư và bảo mật của Firebase</a> và <a href=\"https://policies.google.com/privacy?hl=vi\">Chính sách quyền riêng tư của Google</a>."
     }
   }
 }

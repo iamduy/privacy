@@ -15,5 +15,8 @@
     "requires_kind": [
       "ads"
     ]
+  },
+  "firebase_remote_config": {
+    "kind": "other"
   }
 }

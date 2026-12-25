@@ -1,6 +1,6 @@
 {
   "name": "Tint Tide",
-  "effective_date": "2026-10-28",
+  "effective_date": "2026-12-25",
   "languages": [
     "en",
     "vi"
@@ -8,7 +8,8 @@
   "services": [
     "admob",
     "firebase_crashlytics",
-    "firebase_analytics"
+    "firebase_analytics",
+    "firebase_remote_config"
   ],
   "privacy_options_in_app": true,
   "reset_progress_in_app": true,

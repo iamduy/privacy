@@ -76,6 +76,7 @@ Game thêm quảng cáo, thống kê, dữ liệu lưu mới hay đổi nhãn tr
 | `admob` | `ads` | không |
 | `firebase_crashlytics` | `crash_reporting` | không |
 | `firebase_analytics` | `analytics` | `summary`, `intro`, `items` |
+| `firebase_remote_config` | `other` | không |
 
 Thống kê thì mỗi game gửi sự kiện khác nhau, nên `firebase_analytics` bắt game tự viết câu tóm tắt, câu mở đầu và các dòng sự kiện của riêng mình trong `text.<lang>.services.firebase_analytics`; các dòng chung (sự kiện tự động, thông tin máy, mã cài đặt) được nối vào sau. Xem `src/games/tint-tide.json`.
 
